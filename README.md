@@ -72,6 +72,9 @@ npm run dev
 ```
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
+### GitHub Codespaces (Zero-Setup Cloud Workspace)
+This repository includes [.devcontainer/devcontainer.json](./.devcontainer/devcontainer.json). On GitHub, click **Code → Codespaces → Create codespace on main** to automatically install dependencies, push the SQLite schema, and forward port `3000`, then run `npm run dev`.
+
 ---
 
 ## Automated Tests & Verification

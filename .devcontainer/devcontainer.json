@@ -1,0 +1,21 @@
+{
+  "name": "Ajaia Collab Docs",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": {
+      "label": "Ajaia Collab Docs",
+      "onAutoForward": "openPreview"
+    }
+  },
+  "postCreateCommand": "[ -f .env ] || cp .env.example .env && npm install && npx prisma db push",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "bradlc.vscode-tailwindcss",
+        "Prisma.prisma"
+      ]
+    }
+  }
+}
