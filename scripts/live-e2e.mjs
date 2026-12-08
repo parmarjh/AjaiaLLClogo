@@ -131,7 +131,15 @@ async function main() {
   assert.equal(uploadBad.status, 400);
   console.log("✓ POST /api/upload -> .md imported (201), .pdf rejected (400)");
 
-  // 8. Cleanup
+  // 8. Export all accessible documents as ZIP
+  const zipRes = await fetch(`${base}/api/documents/export?userId=user-alice`);
+  assert.equal(zipRes.status, 200);
+  assert.equal(zipRes.headers.get("content-type"), "application/zip");
+  const zipBytes = await zipRes.arrayBuffer();
+  assert.ok(zipBytes.byteLength > 100, "Expected non-empty ZIP export");
+  console.log("✓ GET /api/documents/export -> ZIP archive verified");
+
+  // 9. Cleanup
   assert.equal(
     (
       await fetch(`${base}/api/documents/${created.id}?userId=user-alice`, {

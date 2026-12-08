@@ -7,7 +7,7 @@ A lightweight collaborative rich-text document editor inspired by Google Docs, b
 1. **Document Creation & Rich-Text Editing (TipTap)**
    - Create new documents, rename titles inline, save explicitly (`Save` or `Ctrl/Cmd + S`) or via automatic debounced saves, and reopen documents seamlessly across refreshes.
    - Rich-text formatting toolbar supporting **Bold**, **Italic**, **Underline**, **Paragraph / Headings (H1–H3)**, **Bulleted Lists**, **Numbered Lists**, **Blockquotes**, and **Undo / Redo**.
-   - Export any document to Markdown (`.md`).
+   - **Preview & Export:** Open a print-ready **Preview** modal (`Print / Save PDF`), download any single document as `.md`, `.html`, or `.txt`, or click **Download All (.zip)** in the sidebar to export all owned and shared documents with a `MANIFEST.json`.
 
 2. **File Import Workflow**
    - Upload or drag-and-drop files to convert them directly into new editable documents.

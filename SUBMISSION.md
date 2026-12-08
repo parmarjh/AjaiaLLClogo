@@ -27,7 +27,7 @@ Use the **Active User** selector in the top-right navbar (no passwords needed):
 
 ### What Is Working End-to-End
 - **Document Lifecycle:** Create, rename inline, edit rich text, explicit Save (`Save` button / `Ctrl+S`), debounced autosave, delete (owner-only), and reopen across browser refreshes.
-- **Rich-Text Formatting:** Bold, Italic, Underline, Paragraph / H1 / H2 / H3, Bulleted & Numbered lists, Blockquotes, Undo / Redo, plus Markdown (`.md`) export.
+- **Rich-Text Formatting & Preview/Export:** Bold, Italic, Underline, Paragraph / H1 / H2 / H3, Bulleted & Numbered lists, Blockquotes, Undo / Redo, print-ready **Preview (`Print / Save PDF`)**, single-document downloads (`.md`, `.html`, `.txt`), and **Download All (`.zip`)** archive export (`/api/documents/export`).
 - **File Import:** Drag-and-drop or file picker upload for `.txt`, `.md`, and `.docx` (max 5 MB), converted into sanitized, editable documents with clear validation errors for unsupported types.
 - **Sharing & Permissions:** Owner vs. Shared with Me sidebar separation, role-based sharing (`EDITOR` and `VIEWER`), role updates, access revocation, read-only enforcement in TipTap UI and `PATCH /api/documents/[id]` (`403`).
 - **Real-Time Live Sync & Presence:** Server-Sent Events (`/api/documents/[id]/events`) stream active collaborator presence (`Live` indicator in header) and push saved teammate edits and permission updates in real time.

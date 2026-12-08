@@ -17,9 +17,13 @@ import {
   Loader2,
   Menu,
   X,
+  Eye,
+  Archive,
 } from "lucide-react";
 import { Editor } from "./Editor";
 import { ShareModal } from "./ShareModal";
+import { PreviewModal } from "./PreviewModal";
+import { htmlToMarkdown, slugifyFilename } from "@/lib/export";
 import type { DocumentDTO, UserDTO } from "@/lib/types";
 
 const STORAGE_USER_KEY = "ajaia_docs_active_user";
@@ -36,44 +40,6 @@ function formatRelativeTime(isoDate: string): string {
   const diffHr = Math.floor(diffMin / 60);
   if (diffHr < 24) return `${diffHr}h ago`;
   return date.toLocaleDateString();
-}
-
-function htmlToSimpleMarkdown(title: string, html: string): string {
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(html, "text/html");
-  const lines: string[] = [`# ${title}`, ""];
-
-  doc.body.childNodes.forEach((node) => {
-    if (node.nodeType !== Node.ELEMENT_NODE) {
-      const txt = node.textContent?.trim();
-      if (txt) lines.push(txt, "");
-      return;
-    }
-    const el = node as HTMLElement;
-    const tag = el.tagName.toLowerCase();
-    const text = el.textContent?.trim() || "";
-    if (tag === "h1") lines.push(`# ${text}`, "");
-    else if (tag === "h2") lines.push(`## ${text}`, "");
-    else if (tag === "h3") lines.push(`### ${text}`, "");
-    else if (tag === "blockquote") lines.push(`> ${text}`, "");
-    else if (tag === "ul") {
-      el.querySelectorAll("li").forEach((li) => {
-        lines.push(`- ${li.textContent?.trim() || ""}`);
-      });
-      lines.push("");
-    } else if (tag === "ol") {
-      el.querySelectorAll("li").forEach((li, idx) => {
-        lines.push(`${idx + 1}. ${li.textContent?.trim() || ""}`);
-      });
-      lines.push("");
-    } else if (tag === "p") {
-      if (text) lines.push(text, "");
-    } else if (text) {
-      lines.push(text, "");
-    }
-  });
-
-  return lines.join("\n").trim() + "\n";
 }
 
 export function Workspace() {
@@ -93,6 +59,8 @@ export function Workspace() {
   const [bannerError, setBannerError] = useState<string | null>(null);
   const [bannerInfo, setBannerInfo] = useState<string | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [downloadingAll, setDownloadingAll] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [liveConnected, setLiveConnected] = useState(false);
   const [livePeers, setLivePeers] = useState<
@@ -448,17 +416,41 @@ export function Workspace() {
 
   function handleExportMarkdown() {
     if (!activeDoc) return;
-    const md = htmlToSimpleMarkdown(draftTitle || activeDoc.title, draftContent);
+    const md = htmlToMarkdown(draftTitle || activeDoc.title, draftContent);
     const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${(draftTitle || "document")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "") || "document"}.md`;
+    a.download = `${slugifyFilename(draftTitle || "document")}.md`;
     a.click();
     URL.revokeObjectURL(url);
+  }
+
+  async function handleDownloadAll() {
+    setDownloadingAll(true);
+    setBannerError(null);
+    try {
+      const res = await fetch(
+        `/api/documents/export?userId=${encodeURIComponent(activeUserId)}`
+      );
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        setBannerError(err.error || "Failed to download archive");
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `ajaia-docs-${slugifyFilename(activeUserId)}.zip`;
+      a.click();
+      URL.revokeObjectURL(url);
+      setBannerInfo("Downloaded all accessible documents as a ZIP archive.");
+    } catch {
+      setBannerError("Network error while exporting all documents");
+    } finally {
+      setDownloadingAll(false);
+    }
   }
 
   const refreshActiveAfterShare = async () => {
@@ -555,7 +547,7 @@ export function Workspace() {
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-slate-50">
       {/* Top Application Bar */}
-      <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 shadow-2xs">
+      <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 shadow-2xs print:hidden">
         <div className="flex min-w-0 items-center gap-3">
           <button
             type="button"
@@ -690,12 +682,22 @@ export function Workspace() {
 
               <button
                 type="button"
+                onClick={() => setPreviewOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                title="Preview document & Print / Save as PDF"
+              >
+                <Eye className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Preview</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={handleExportMarkdown}
-                className="hidden items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 sm:inline-flex"
+                className="hidden items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 md:inline-flex"
                 title="Export document as Markdown (.md)"
               >
                 <Download className="h-3.5 w-3.5" />
-                <span className="hidden md:inline">Export .md</span>
+                <span>.md</span>
               </button>
 
               <button
@@ -784,7 +786,7 @@ export function Workspace() {
       )}
 
       {/* Main Split Body */}
-      <div className="relative flex min-h-0 flex-1 overflow-hidden">
+      <div className="relative flex min-h-0 flex-1 overflow-hidden print:hidden">
         {/* Left Document Sidebar */}
         <aside
           className={`${
@@ -974,11 +976,31 @@ export function Workspace() {
             </section>
           </div>
 
-          <div className="border-t border-slate-100 bg-slate-50 px-4 py-3 text-[11px] text-slate-500">
-            Signed in as{" "}
-            <span className="font-semibold text-slate-700">
-              {activeUser?.email || "alice@ajaia.ai"}
-            </span>
+          <div className="space-y-2 border-t border-slate-100 bg-slate-50 px-4 py-3 text-[11px] text-slate-500">
+            <button
+              type="button"
+              onClick={handleDownloadAll}
+              disabled={downloadingAll || allDocs.length === 0}
+              className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-100 disabled:opacity-50"
+              title="Download all owned and shared documents as a ZIP archive (.md, .html, .txt)"
+            >
+              {downloadingAll ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Archive className="h-3.5 w-3.5 text-indigo-600" />
+              )}
+              <span>
+                {downloadingAll
+                  ? "Packaging ZIP..."
+                  : `Download All (${allDocs.length}) .zip`}
+              </span>
+            </button>
+            <div>
+              Signed in as{" "}
+              <span className="font-semibold text-slate-700">
+                {activeUser?.email || "alice@ajaia.ai"}
+              </span>
+            </div>
           </div>
         </aside>
 
@@ -1030,6 +1052,17 @@ export function Workspace() {
           currentUserId={activeUserId}
           onClose={() => setShareOpen(false)}
           onUpdated={refreshActiveAfterShare}
+        />
+      )}
+
+      {/* Preview & Export Modal */}
+      {previewOpen && activeDoc && (
+        <PreviewModal
+          document={activeDoc}
+          title={draftTitle}
+          content={draftContent}
+          isOwner={isOwner}
+          onClose={() => setPreviewOpen(false)}
         />
       )}
     </div>

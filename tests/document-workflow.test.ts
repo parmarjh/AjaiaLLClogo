@@ -15,7 +15,9 @@ import {
   DELETE as revokeShare,
 } from "../src/app/api/documents/[id]/share/route";
 import { GET as streamDocumentEvents } from "../src/app/api/documents/[id]/events/route";
+import { GET as exportDocumentsZip } from "../src/app/api/documents/export/route";
 import { POST as uploadFile } from "../src/app/api/upload/route";
+import JSZip from "jszip";
 
 const createdDocIds: string[] = [];
 
@@ -338,5 +340,49 @@ describe("Ajaia Collab Docs Full-Stack API & Persistence", () => {
 
     abortController.abort();
     await reader.cancel();
+  });
+
+  it("exports all owned and shared documents for a user as a ZIP archive", async () => {
+    const createRes = await createDocument(
+      new NextRequest("http://localhost:3000/api/documents", {
+        method: "POST",
+        body: JSON.stringify({
+          title: "Zip Export Check",
+          content: "<h1>Heading</h1><p>Export body</p>",
+          ownerId: "user-alice",
+        }),
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+    const { document: doc } = await createRes.json();
+    createdDocIds.push(doc.id);
+
+    const exportRes = await exportDocumentsZip(
+      new NextRequest(
+        "http://localhost:3000/api/documents/export?userId=user-alice"
+      )
+    );
+    expect(exportRes.status).toBe(200);
+    expect(exportRes.headers.get("Content-Type")).toBe("application/zip");
+
+    const buf = Buffer.from(await exportRes.arrayBuffer());
+    const zip = await JSZip.loadAsync(buf);
+    expect(zip.file("MANIFEST.json")).toBeTruthy();
+
+    const manifestText = await zip.file("MANIFEST.json")!.async("text");
+    const manifest = JSON.parse(manifestText);
+    expect(
+      manifest.documents.some(
+        (d: { id: string; scope: string }) =>
+          d.id === doc.id && d.scope === "owned"
+      )
+    ).toBe(true);
+
+    const mdFile = Object.keys(zip.files).find(
+      (name) => name.startsWith("owned/zip-export-check-") && name.endsWith(".md")
+    );
+    expect(mdFile).toBeTruthy();
+    const mdContent = await zip.file(mdFile!)!.async("text");
+    expect(mdContent).toContain("# Heading");
   });
 });
