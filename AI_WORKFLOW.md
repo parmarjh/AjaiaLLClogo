@@ -31,6 +31,6 @@ Several subtle bugs and security gaps in the initial AI-generated scaffold were 
    - Pinned `prisma@^6` and `@prisma/client@^6` for zero-config SQLite compatibility and upgraded `@types/node` to `^24` (matching Node v24) with `vite` installed cleanly for `vitest`.
 
 ## 4. How Correctness, UX Quality, and Reliability Were Verified
-- **Automated Integration Tests (`npm test`):** Tested document creation, renaming, rich-text updates, reopening, `EDITOR` vs. `VIEWER` enforcement (`403` on viewer edits), access revocation, `.txt` XSS escaping, `.md` conversion, and unsupported `.pdf` rejection (`400`) directly against Next.js route handlers and SQLite.
-- **Static & Build Verification:** Verified TypeScript compilation, ESLint (`npm run lint`), and production bundling (`npm run build`).
-- **Persona & Persistence Walkthrough:** Verified creating/editing/importing as Alice, refreshing to confirm SQLite + active-doc persistence, sharing with Bob (`EDITOR`) and Charlie (`VIEWER`), and switching accounts in the navbar.
+- **Automated Integration Tests (`npm test`):** 5 Vitest tests verifying document creation, renaming, rich-text updates, reopening, `EDITOR` vs. `VIEWER` enforcement (`403` on viewer edits), access revocation, `.txt` XSS escaping, `.md` conversion, unsupported `.pdf` rejection (`400`), real-time SSE `presence` + `document-updated` streaming, and ZIP archive export (`MANIFEST.json`).
+- **Live Server E2E Suite (`npm run test:live`):** Exercised the running Next.js production server (`http://localhost:3000`) end-to-end across SSR, REST APIs, SSE, upload validation, and ZIP export.
+- **Static, Build & CI Verification:** Verified TypeScript compilation, ESLint (`npm run lint`), Next.js production bundling (`npm run build`), and GitHub Actions CI (`ci.yml`).
